@@ -98,6 +98,7 @@ jobs:
           HAPPY_RELEASE_KEY_PASSWORD: ${{ secrets.HAPPY_RELEASE_KEY_PASSWORD }}
           HAPPY_VERSION_NAME: ${{ inputs.version_name }}
           HAPPY_VERSION_CODE: ${{ inputs.version_code }}
+          HAPPY_RELEASE_WITHOUT_CALL_AGENT: "1"
         run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: Verify APK signature
