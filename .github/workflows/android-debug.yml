@@ -1,0 +1,67 @@
+name: Android Debug APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-debug.yml"
+      - "packages/happy-android/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    defaults:
+      run:
+        working-directory: packages/happy-android
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK platform and build tools
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "platforms;android-37"
+          sdkmanager --install "build-tools;37.0.0" || sdkmanager --install "build-tools;36.0.0"
+
+      - name: Build tailcat dependency
+        run: ./tools/tailcat/build.sh
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --stacktrace
+
+      - name: Show APK
+        run: |
+          ls -lh app/build/outputs/apk/debug/
+          sha256sum app/build/outputs/apk/debug/*.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: happy-debug-apk
+          path: packages/happy-android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
