@@ -57,11 +57,6 @@ jobs:
           mkdir -p "$HOME/.gradle"
           cat > "$HOME/.gradle/init.gradle" <<'EOF'
           def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
-          allprojects {
-              repositories {
-                  maven { url = mirror }
-              }
-          }
           settingsEvaluated { settings ->
               settings.pluginManagement.repositories {
                   maven { url = mirror }
