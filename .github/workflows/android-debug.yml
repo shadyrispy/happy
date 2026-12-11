@@ -21,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
 
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
+
     defaults:
       run:
         working-directory: packages/happy-android
@@ -49,8 +52,36 @@ jobs:
           sdkmanager --install "platforms;android-37.0"
           sdkmanager --install "build-tools;37.0.0" || sdkmanager --install "build-tools;36.1.0"
 
+      - name: Configure Gradle Maven mirror
+        run: |
+          mkdir -p "$HOME/.gradle"
+          cat > "$HOME/.gradle/init.gradle" <<'EOF'
+          def mirror = "https://maven-central.storage-download.googleapis.com/maven2/"
+          allprojects {
+              repositories {
+                  maven { url = mirror }
+              }
+          }
+          settingsEvaluated { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = mirror }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url = mirror }
+              }
+          }
+          EOF
+
       - name: Build tailcat dependency
-        run: ./tools/tailcat/build.sh
+        run: |
+          for attempt in 1 2 3; do
+            if ./tools/tailcat/build.sh; then
+              exit 0
+            fi
+            echo "::warning::tailcat build failed (attempt $attempt), retrying in 30s"
+            sleep 30
+          done
+          exit 1
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --stacktrace
